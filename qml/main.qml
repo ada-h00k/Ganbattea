@@ -17,10 +17,24 @@ ApplicationWindow {
     property int selectedPage: 0
     property string currentTime: Qt.formatTime(new Date(), "HH:mm:ss")
     property var alarmItems: JSON.parse(controller.alarmsJson)
+    property var timerItems: JSON.parse(controller.timersJson)
     property var lapItems: JSON.parse(controller.stopwatchLapsJson)
+    property double nowMs: Date.now()
 
     function twoDigits(value) {
         return value < 10 ? "0" + value : value.toString()
+    }
+
+    function formatTimerMs(milliseconds) {
+        var totalSeconds = Math.max(0, Math.floor(milliseconds / 1000))
+        var hours = Math.floor(totalSeconds / 3600)
+        var minutes = Math.floor((totalSeconds % 3600) / 60)
+        var seconds = totalSeconds % 60
+        return root.twoDigits(hours) + ":" + root.twoDigits(minutes) + ":" + root.twoDigits(seconds)
+    }
+
+    function timerRemaining(timer) {
+        return timer.running ? Math.max(0, timer.endsAtMs - root.nowMs) : timer.remainingMs
     }
 
     Ganbattea {
@@ -31,7 +45,10 @@ ApplicationWindow {
         interval: 50
         repeat: true
         running: true
-        onTriggered: controller.timerTick()
+        onTriggered: {
+            controller.timerTick()
+            root.nowMs = Date.now()
+        }
     }
 
     Timer {
@@ -254,120 +271,76 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: 1.25
+                Layout.preferredWidth: 0.9
                 radius: 25
                 color: "#414559"
                 border.color: "#51576d"
-
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 34
-                    spacing: 18
-
-                    RowLayout {
+                    anchors.margins: 28
+                    spacing: 12
+                    Text {
+                        text: "CREATE NEW TIMER"
+                        color: "#99d1db"
+                        font.pixelSize: 11
+                        font.bold: true
+                        font.letterSpacing: 1.6
+                    }
+                    Text {
+                        text: "Stack your\ncountdowns."
+                        color: "#c6d0f5"
+                        font.pixelSize: 26
+                        font.bold: true
+                    }
+                    Text { text: "LABEL"; color: "#99d1db"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.2 }
+                    TextField {
+                        id: timerLabel
+                        text: ""
+                        placeholderText: "e.g. Tea, Focus, Break …"
                         Layout.fillWidth: true
-                        Text {
-                            text: "COUNTDOWN"
-                            color: "#ca9ee6"
-                            font.pixelSize: 11
-                            font.bold: true
-                            font.letterSpacing: 2
-                        }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: controller.timerRunning ? "● RUNNING" : "○ READY"
-                            color: controller.timerRunning ? "#ca9ee6" : "#949cbb"
-                            font.pixelSize: 10
-                            font.bold: true
-                        }
+                        color: "#c6d0f5"
+                        font.pixelSize: 13
+                        background: Rectangle { color: "#51576d"; radius: 11; border.color: "#737994" }
                     }
-
-                    Item { Layout.fillHeight: true }
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        width: 270
-                        height: 270
-                        radius: 135
-                        color: "#51576d"
-                        border.color: "#626880"
-                        border.width: 2
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 12
-                            radius: width / 2
-                            color: "transparent"
-                            border.color: "#626880"
-                            border.width: 1
-                        }
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 7
-                            Text {
-                                text: "TIME REMAINING"
-                                color: "#949cbb"
-                                font.pixelSize: 9
-                                font.letterSpacing: 1.7
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: controller.timerDisplay
-                                color: "#c6d0f5"
-                                font.family: "monospace"
-                                font.pixelSize: 41
-                                font.bold: true
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            Text {
-                                text: "One step at a time."
-                                color: "#949cbb"
-                                font.pixelSize: 11
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    Item { Layout.fillHeight: true }
-
+                    Text { text: "DURATION"; color: "#99d1db"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.2 }
                     RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 10
+                        spacing: 8
                         TextField {
-                            id: hoursInput
+                            id: timerHoursInput
                             text: "00"
                             placeholderText: "hh"
                             validator: IntValidator { bottom: 0; top: 168 }
                             inputMethodHints: Qt.ImhDigitsOnly
-                            Layout.preferredWidth: 72
+                            Layout.preferredWidth: 58
                             horizontalAlignment: TextInput.AlignHCenter
                             color: "#c6d0f5"
-                            font.pixelSize: 19
+                            font.pixelSize: 18
                             background: Rectangle { color: "#51576d"; radius: 10; border.color: "#737994" }
                         }
-                        Text { text: ":"; color: "#838ba7"; font.pixelSize: 22 }
+                        Text { text: ":"; color: "#838ba7"; font.pixelSize: 20 }
                         TextField {
-                            id: minutesInput
+                            id: timerMinutesInput
                             text: "05"
                             placeholderText: "mm"
                             validator: IntValidator { bottom: 0; top: 59 }
                             inputMethodHints: Qt.ImhDigitsOnly
-                            Layout.preferredWidth: 72
+                            Layout.preferredWidth: 58
                             horizontalAlignment: TextInput.AlignHCenter
                             color: "#c6d0f5"
-                            font.pixelSize: 19
+                            font.pixelSize: 18
                             background: Rectangle { color: "#51576d"; radius: 10; border.color: "#737994" }
                         }
-                        Text { text: ":"; color: "#838ba7"; font.pixelSize: 22 }
+                        Text { text: ":"; color: "#838ba7"; font.pixelSize: 20 }
                         TextField {
-                            id: secondsInput
+                            id: timerSecondsInput
                             text: "00"
                             placeholderText: "ss"
                             validator: IntValidator { bottom: 0; top: 59 }
                             inputMethodHints: Qt.ImhDigitsOnly
-                            Layout.preferredWidth: 72
+                            Layout.preferredWidth: 58
                             horizontalAlignment: TextInput.AlignHCenter
                             color: "#c6d0f5"
-                            font.pixelSize: 19
+                            font.pixelSize: 18
                             background: Rectangle { color: "#51576d"; radius: 10; border.color: "#737994" }
                         }
                     }
@@ -377,56 +350,29 @@ ApplicationWindow {
                         font.pixelSize: 10
                         Layout.alignment: Qt.AlignHCenter
                     }
-
-                    RowLayout {
+                    Button {
                         Layout.fillWidth: true
-                        spacing: 10
-                        Button {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 48
-                            text: controller.timerRunning ? "Pause" : "Start"
-                            onClicked: {
-                                if (controller.timerRunning) {
-                                    controller.pauseTimer()
-                                } else {
-                                    if (controller.timerRemainingMs <= 0) {
-                                        var h = parseInt(hoursInput.text) || 0
-                                        var m = parseInt(minutesInput.text) || 0
-                                        var s = parseInt(secondsInput.text) || 0
-                                        controller.setTimer(h * 3600 + m * 60 + s)
-                                    }
-                                    controller.startTimer()
-                                }
-                            }
-                            background: Rectangle { radius: 13; color: "#ca9ee6" }
-                            contentItem: Text {
-                                text: parent.text
-                                color: "#303446"
-                                font.pixelSize: 14
-                                font.bold: true
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                            }
+                        Layout.preferredHeight: 48
+                        text: "+  Add timer"
+                        onClicked: {
+                            var h = parseInt(timerHoursInput.text) || 0
+                            var m = parseInt(timerMinutesInput.text) || 0
+                            var s = parseInt(timerSecondsInput.text) || 0
+                            controller.addTimer(h * 3600 + m * 60 + s, timerLabel.text)
+                            timerLabel.text = ""
                         }
-                        Button {
-                            Layout.preferredWidth: 112
-                            Layout.preferredHeight: 48
-                            text: "Reset"
-                            onClicked: {
-                                var h = parseInt(hoursInput.text) || 0
-                                var m = parseInt(minutesInput.text) || 0
-                                var s = parseInt(secondsInput.text) || 0
-                                controller.setTimer(h * 3600 + m * 60 + s)
-                            }
-                            background: Rectangle { radius: 13; color: "#51576d"; border.color: "#626880" }
-                            contentItem: Text {
-                                text: parent.text
-                                color: "#b5bfe2"
-                                font.pixelSize: 12
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                            }
-                        }
+                        background: Rectangle { radius: 13; color: "#ca9ee6" }
+                        contentItem: Text { text: parent.text; color: "#303446"; font.pixelSize: 13; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        text: controller.systemdTimersEnabled
+                              ? "Scheduled with systemd. Ganbattea can be closed while your user session is active."
+                              : "Systemd user timers are unavailable. Keep Ganbattea open for timers."
+                        color: "#949cbb"
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
                     }
                 }
             }
@@ -434,57 +380,92 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: 0.8
+                Layout.preferredWidth: 1.15
                 radius: 25
                 color: "#414559"
                 border.color: "#51576d"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 26
-                    spacing: 16
-                    Text {
-                        text: "FOCUS MODE"
-                        color: "#ca9ee6"
-                        font.pixelSize: 11
-                        font.bold: true
-                        font.letterSpacing: 2
-                    }
-                    Text {
-                        text: "Make time\nfor what\nmatters."
-                        color: "#c6d0f5"
-                        font.pixelSize: 29
-                        font.bold: true
-                    }
-                    Text {
-                        text: "Start a countdown for your next task, study session, or a well-deserved break."
-                        color: "#a5adce"
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
+                    spacing: 14
+                    RowLayout {
                         Layout.fillWidth: true
+                        Text { text: "YOUR TIMERS"; color: "#99d1db"; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1.7 }
+                        Item { Layout.fillWidth: true }
+                        Text { text: root.twoDigits(root.timerItems.length); color: "#949cbb"; font.pixelSize: 11 }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: "#51576d" }
-                    RowLayout {
-                        Text { text: "◷"; color: "#99d1db"; font.pixelSize: 20 }
-                        ColumnLayout {
-                            spacing: 2
-                            Text { text: "Maximum duration"; color: "#b5bfe2"; font.pixelSize: 12; font.bold: true }
-                            Text { text: "Up to 7 days"; color: "#949cbb"; font.pixelSize: 11 }
+                    ListView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 9
+                        model: root.timerItems
+                        delegate: Rectangle {
+                            required property int index
+                            required property var modelData
+                            width: ListView.view.width
+                            height: 84
+                            radius: 13
+                            color: modelData.running ? "#414559" : "#292c3c"
+                            border.color: modelData.running ? "#626880" : "#51576d"
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 15
+                                anchors.rightMargin: 10
+                                spacing: 8
+                                ColumnLayout {
+                                    spacing: 2
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: root.formatTimerMs(root.timerRemaining(modelData))
+                                        color: modelData.running ? "#c6d0f5" : "#949cbb"
+                                        font.family: "monospace"
+                                        font.pixelSize: 23
+                                        font.bold: true
+                                    }
+                                    Text {
+                                        text: modelData.label + (modelData.running ? "  •  running" : "")
+                                        color: "#949cbb"
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                Button {
+                                    text: modelData.running ? "Pause" : "Start"
+                                    Layout.preferredWidth: 74
+                                    Layout.preferredHeight: 38
+                                    onClicked: modelData.running ? controller.pauseTimer(index) : controller.startTimer(index)
+                                    background: Rectangle { radius: 11; color: "#ca9ee6" }
+                                    contentItem: Text { text: parent.text; color: "#303446"; font.pixelSize: 12; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
+                                Button {
+                                    text: "↺"
+                                    Layout.preferredWidth: 38
+                                    Layout.preferredHeight: 38
+                                    onClicked: controller.resetTimer(index)
+                                    background: Rectangle { radius: 11; color: "#51576d" }
+                                    contentItem: Text { text: parent.text; color: "#b5bfe2"; font.pixelSize: 18; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
+                                Button {
+                                    text: "×"
+                                    Layout.preferredWidth: 38
+                                    Layout.preferredHeight: 38
+                                    onClicked: controller.removeTimer(index)
+                                    background: Rectangle { radius: 11; color: "#51576d" }
+                                    contentItem: Text { text: parent.text; color: "#a5adce"; font.pixelSize: 22; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
+                            }
                         }
-                    }
-                    RowLayout {
-                        Text { text: "↻"; color: "#99d1db"; font.pixelSize: 20 }
-                        ColumnLayout {
-                            spacing: 2
-                            Text { text: "Precision timekeeping"; color: "#b5bfe2"; font.pixelSize: 12; font.bold: true }
-                            Text { text: "Monotonic Rust clock"; color: "#949cbb"; font.pixelSize: 11 }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: root.timerItems.length === 0
+                            text: "No timers yet.\nAdd your first one on the left."
+                            color: "#838ba7"
+                            font.pixelSize: 12
+                            horizontalAlignment: Text.AlignHCenter
                         }
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        text: "GANBATTE  —  You've got this."
-                        color: "#99d1db"
-                        font.pixelSize: 11
-                        font.italic: true
                     }
                 }
             }
@@ -636,7 +617,7 @@ ApplicationWindow {
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 28
-                    spacing: 18
+                    spacing: 12
                     Text {
                         text: "CREATE NEW ALARM"
                         color: "#99d1db"
@@ -709,12 +690,32 @@ ApplicationWindow {
                         font.pixelSize: 13
                         background: Rectangle { color: "#51576d"; radius: 11; border.color: "#737994" }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Switch {
+                            id: alarmRepeatDaily
+                            checked: false
+                        }
+                        ColumnLayout {
+                            spacing: 1
+                            Layout.fillWidth: true
+                            Text { text: "Repeat daily"; color: "#c6d0f5"; font.pixelSize: 12; font.bold: true }
+                            Text {
+                                text: "Off: the alarm is removed after it rings."
+                                color: "#949cbb"
+                                font.pixelSize: 10
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
                     Button {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 48
                         text: "+  Add alarm"
                         onClicked: {
-                            controller.addAlarm(alarmHour.value, alarmMinute.value, alarmLabel.text)
+                            controller.addAlarm(alarmHour.value, alarmMinute.value, alarmLabel.text, alarmRepeatDaily.checked)
                             alarmLabel.text = ""
                         }
                         background: Rectangle { radius: 13; color: "#ca9ee6" }
@@ -781,7 +782,7 @@ ApplicationWindow {
                                         font.bold: true
                                     }
                                     Text {
-                                        text: modelData.label
+                                        text: modelData.label + (modelData.repeat_daily ? "  •  daily" : "  •  once")
                                         color: "#949cbb"
                                         font.pixelSize: 11
                                         elide: Text.ElideRight

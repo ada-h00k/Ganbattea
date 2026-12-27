@@ -7,13 +7,13 @@
 
 ## Features
 
-- **Countdown timer** — set hours, minutes, and seconds; start, pause, and reset the countdown.
+- **Multiple timers** — create several countdown timers with custom labels; start, pause, reset, and remove each one independently.
 - **Stopwatch** — start, pause, reset, and record lap times.
-- **Daily alarms** — create multiple alarms with custom labels, enable or disable them, and remove them.
-- **Local persistence** — alarm definitions are stored as JSON in the user's application data directory.
+- **Alarms** — create multiple alarms with custom labels, enable or disable them, and remove them. Alarms ring once by default and are removed after they fire; enable **Repeat daily** to keep an alarm.
+- **Local persistence** — alarm and timer definitions are stored as JSON in the user's application data directory.
 - **Alarm notification** — an in-app notification and repeating sound are triggered when a timer or alarm expires.
 
-On Linux, daily alarms are registered as persistent systemd user timers and continue to run when Ganbattea is closed. When an alarm is due, a systemd service launches Ganbattea with the alarm ID, and the app opens the alarm dialog and plays its sound. The user session must be active for the alarm to appear. If the computer is suspended, the calendar timer is handled after resume; Ganbattea does not wake a suspended or powered-off computer. On platforms without systemd, alarms are checked while the app is open.
+On Linux, alarms and running countdown timers are registered as persistent systemd user timers and continue to run when Ganbattea is closed. The unit names start with `ganbattea-alarm-` and `ganbattea-timer-`. When a timer or alarm is due, a systemd service launches Ganbattea with its ID, and the app opens the dialog and plays the sound. The user session must be active for it to appear. If the computer is suspended, the calendar timer is handled after resume; Ganbattea does not wake a suspended or powered-off computer. On platforms without systemd, timers and alarms are checked while the app is open.
 
 ## Technology
 
@@ -145,11 +145,11 @@ The workflow imports the private key, signs the exported Flatpak commit and repo
 
 When those settings are absent, the workflow still publishes an unsigned repository. Flatpak clients must then use `--no-gpg-verify`; this is less secure and is provided only as a convenient initial setup.
 
-## Alarm data location
+## Timer and alarm data location
 
-- Linux: `$XDG_DATA_HOME/Ganbattea/alarms.json`, or `~/.local/share/Ganbattea/alarms.json`
-- macOS: `~/Library/Application Support/Ganbattea/alarms.json`
-- Windows: `%APPDATA%\Ganbattea\alarms.json`
+- Linux: `$XDG_DATA_HOME/Ganbattea/alarms.json` and `$XDG_DATA_HOME/Ganbattea/timers.json`, or `~/.local/share/Ganbattea/`
+- macOS: `~/Library/Application Support/Ganbattea/alarms.json` and `timers.json`
+- Windows: `%APPDATA%\Ganbattea\alarms.json` and `timers.json`
 - Flatpak: the application's private data directory, under `~/.var/app/de.ganbattea.app/data/`
 
 ## Project layout
